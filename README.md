@@ -1,0 +1,2 @@
+# Forecasting-GDP-Growth-Based-on-Energy-Consumption-A-Regression-Approach
+This project tests whether energy use can predict annual GDP growth, using 182 countries over 2000-2023. Trained on 2000-2018 and tested on 2019-2023, a neural network performed best (test R² = 0.173), beating the mean baseline. Energy growth carried most of the signal, while energy levels barely correlated with GDP growth.
