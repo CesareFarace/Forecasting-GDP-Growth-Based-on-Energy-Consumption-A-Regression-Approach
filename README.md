@@ -369,3 +369,34 @@ for label, fs in [("All 5 features", feats), ("3 significant only", sig)]:
 print(pd.DataFrame(rows, columns=["features", "train_r2", "test_r2", "train_mse",
                                   "test_mse", "test_rmse", "train_mae",
                                   "test_mae"]).round(3))
+
+import pandas as pd, requests
+
+core = ["primary_energy_consumption", "energy_per_capita",
+        "electricity_demand", "population"]
+YEARS = range(2000, 2024)
+
+# Energy features (Our World in Data, built on EIA data)
+energy = pd.read_csv(
+    "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv")
+energy = energy.dropna(subset=["iso_code"]).rename(columns={"iso_code": "iso3"})
+energy = energy[~energy["iso3"].str.startswith("OWID")]
+energy = energy[energy["year"].isin(YEARS)].dropna(subset=core)
+
+# Target (World Bank WDI GDP growth, annual %)
+url = ("https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.KD.ZG"
+       "?format=json&per_page=20000&date=2000:2023")
+rows = requests.get(url).json()[1]
+gdp = pd.DataFrame([{"iso3": r["countryiso3code"], "year": int(r["date"]),
+                     "gdp_growth": r["value"]}
+                    for r in rows if r["countryiso3code"]])
+gdp = gdp.dropna(subset=["gdp_growth"])
+
+# Merge and keep only countries with all 24 years
+df = energy.merge(gdp, on=["iso3", "year"], how="inner")
+counts = df.groupby("iso3")["year"].nunique()
+df = df[df["iso3"].isin(counts[counts == len(YEARS)].index)]
+
+df = df[["iso3", "year", "gdp_growth"] + core].sort_values(["iso3", "year"])
+df.to_csv("cleaned_panel.csv", index=False)
+print(df.shape, df["iso3"].nunique(), "countries")  # expect (4368, 7) and 182
